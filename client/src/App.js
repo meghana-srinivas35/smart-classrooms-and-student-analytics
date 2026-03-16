@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import Contact from './pages/Contact';
 import Classes from './pages/Classes';
 import Assignments from './pages/Assignments';
+import TeacherAssignments from './pages/TeacherAssignments';
 import Performance from './pages/Performance';
 import Subjects from './pages/Subjects';
 import Notifications from './pages/Notifications';
@@ -17,6 +18,15 @@ import Students from './pages/Students';
 import Grades from './pages/Grades';
 import Users from './pages/Users';
 import Reports from './pages/Reports';
+import RegisterFaculty from './pages/RegisterFaculty';
+import ChangePassword from './pages/ChangePassword';
+import ForgotPassword from './pages/ForgotPassword';
+import SupportQueries from './pages/SupportQueries';
+import TimetableUpload from './pages/TimetableUpload';
+import SubmittedAssignments from './pages/SubmittedAssignments';
+import ResourceLinks from './pages/ResourceLinks';
+import StudentResources from './pages/StudentResources';
+import AIDashboard from './pages/AIDashboard';
 
 function AppContent({ user, notifications, handleLogin, handleLogout, toggleTheme }) {
   const location = useLocation();
@@ -33,6 +43,10 @@ function AppContent({ user, notifications, handleLogin, handleLogout, toggleThem
           element={!user ? <Login onLogin={handleLogin} /> : <Navigate to="/dashboard" />} 
         />
         <Route 
+          path="/forgot-password" 
+          element={!user ? <ForgotPassword /> : <Navigate to="/dashboard" />} 
+        />
+        <Route 
           path="/contact" 
           element={<Contact />} 
         />
@@ -46,7 +60,13 @@ function AppContent({ user, notifications, handleLogin, handleLogout, toggleThem
         />
         <Route 
           path="/assignments" 
-          element={user ? <Assignments user={user} /> : <Navigate to="/login" />} 
+          element={user ? (
+            user.role === 'teacher' ? <TeacherAssignments user={user} /> : <Assignments user={user} />
+          ) : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/submitted-assignments" 
+          element={user && user.role === 'teacher' ? <SubmittedAssignments user={user} /> : <Navigate to="/dashboard" />} 
         />
         <Route 
           path="/performance" 
@@ -55,6 +75,10 @@ function AppContent({ user, notifications, handleLogin, handleLogout, toggleThem
         <Route 
           path="/subjects" 
           element={user ? <Subjects user={user} /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/resources" 
+          element={user && user.role === 'student' ? <StudentResources user={user} /> : <Navigate to="/dashboard" />} 
         />
         <Route 
           path="/notifications" 
@@ -73,8 +97,28 @@ function AppContent({ user, notifications, handleLogin, handleLogout, toggleThem
           element={user && user.role === 'admin' ? <Users user={user} /> : <Navigate to="/dashboard" />} 
         />
         <Route 
+          path="/register-faculty" 
+          element={user && user.role === 'admin' ? <RegisterFaculty user={user} /> : <Navigate to="/dashboard" />} 
+        />
+        <Route 
+          path="/change-password" 
+          element={user ? <ChangePassword user={user} /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/support-queries" 
+          element={user && user.role === 'admin' ? <SupportQueries user={user} /> : <Navigate to="/dashboard" />} 
+        />
+        <Route 
           path="/reports" 
-          element={user && user.role === 'admin' ? <Reports user={user} /> : <Navigate to="/dashboard" />} 
+          element={user && (user.role === 'admin' || user.role === 'student') ? <Reports user={user} /> : <Navigate to="/dashboard" />} 
+        />
+        <Route 
+          path="/timetable-upload" 
+          element={user && user.role === 'teacher' ? <TimetableUpload user={user} /> : <Navigate to="/dashboard" />} 
+        />
+        <Route 
+          path="/resource-links" 
+          element={user && user.role === 'teacher' ? <ResourceLinks user={user} /> : <Navigate to="/dashboard" />} 
         />
         <Route path="/" element={<Navigate to={user ? "/dashboard" : "/login"} />} />
       </Routes>

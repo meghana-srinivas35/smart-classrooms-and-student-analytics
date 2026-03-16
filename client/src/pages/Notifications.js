@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Badge } from 'react-bootstrap';
 import { ClockIcon, CalendarIcon, TrophyIcon, FileTextIcon } from '../components/Icons';
+import StudentDataService from '../services/StudentDataService';
 
 const Notifications = ({ user }) => {
   const [notifications, setNotifications] = useState({
@@ -12,19 +13,16 @@ const Notifications = ({ user }) => {
   });
   const [timetable, setTimetable] = useState([]);
 
-  // Fetch timetable from API based on user's division
   useEffect(() => {
     const fetchTimetable = async () => {
       try {
-        const division = user.section || 'Division A'; // Get from user object
+        const division = user.section || 'Division A';
         const response = await fetch(`/api/timetable/${division}`);
         const data = await response.json();
         if (data.success) {
           setTimetable(data.timetable);
         }
       } catch (error) {
-        console.error('Error fetching timetable:', error);
-        // Fallback to default timetable
         setTimetable([
           { day: 1, subject: 'Mathematics', time: '09:00', duration: 60, location: 'Room 101', faculty: 'Prof. Smith' },
           { day: 1, subject: 'Physics', time: '11:00', duration: 60, location: 'Lab 201', faculty: 'Dr. Johnson' },
@@ -41,19 +39,18 @@ const Notifications = ({ user }) => {
 
   const getUpcomingClasses = () => {
     const now = new Date();
-    const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const currentDay = now.getDay();
     const currentTime = now.getHours() * 60 + now.getMinutes();
 
     const upcoming = [];
 
-    // Get today's remaining classes
     const todayClasses = timetable.filter(cls => cls.day === currentDay);
     todayClasses.forEach(cls => {
       const [hours, minutes] = cls.time.split(':').map(Number);
       const classTime = hours * 60 + minutes;
       const timeDiff = classTime - currentTime;
 
-      if (timeDiff > 0 && timeDiff <= 180) { // Within next 3 hours
+      if (timeDiff > 0 && timeDiff <= 180) {
         const timeStr = timeDiff < 60 ? `In ${timeDiff} mins` : `In ${Math.floor(timeDiff / 60)} hours`;
         upcoming.push({
           id: `today-${cls.subject}`,
@@ -66,9 +63,8 @@ const Notifications = ({ user }) => {
       }
     });
 
-    // Get tomorrow's first 2 classes if today's classes are done
     if (upcoming.length < 2) {
-      const tomorrowDay = currentDay === 5 ? 1 : currentDay + 1; // Skip weekend
+      const tomorrowDay = currentDay === 5 ? 1 : currentDay + 1;
       const tomorrowClasses = timetable.filter(cls => cls.day === tomorrowDay).slice(0, 2);
       tomorrowClasses.forEach(cls => {
         upcoming.push({
@@ -87,34 +83,57 @@ const Notifications = ({ user }) => {
 
   useEffect(() => {
     const updateNotifications = () => {
+      const subjects = StudentDataService.getSubjects();
+      const assignments = JSON.parse(localStorage.getItem('teacherAssignments') || '[]')
+        .filter(a => a.section === 'A');
+      const submissions = JSON.parse(localStorage.getItem('assignmentSubmissions') || '[]');
+      
       setNotifications({
         upNext: getUpcomingClasses(),
-        reminders: [
-          { id: '3', title: 'Chemistry Class Rescheduled', message: 'Tomorrow\'s chemistry class moved to 2 PM', faculty: 'Dr. Brown', time: '2 hours ago', isRead: false },
-          { id: '4', title: 'Mid-Semester Exam Notice', message: 'Mathematics exam scheduled for next Monday', faculty: 'Prof. Smith', time: '5 hours ago', isRead: true }
-        ],
-        results: [
-          { id: '5', title: 'Physics Mid-Term Results', score: '88/100', grade: 'A', subject: 'Physics', time: '1 day ago', isRead: false },
-          { id: '6', title: 'Mathematics Quiz 3', score: '45/50', grade: 'A', subject: 'Mathematics', time: '2 days ago', isRead: true }
-        ],
-        assignments: [
-          { id: '7', title: 'Calculus Problem Set', subject: 'Mathematics', dueDate: 'Due in 2 days', status: 'pending', isRead: false },
-          { id: '8', title: 'Physics Lab Report', subject: 'Physics', dueDate: 'Due tomorrow', status: 'pending', isRead: false },
-          { id: '9', title: 'Chemistry Assignment', subject: 'Chemistry', dueDate: 'Submitted', status: 'submitted', isRead: true }
-        ],
+        reminders: subjects.filter(s => s.attendance < 75).map(s => ({
+          id: `attend-${s.id}`,
+          title: `Low Attendance Alert: ${s.name}`,
+          message: `Your attendance is ${s.attendance}%. Minimum required is 75%.`,
+          faculty: s.faculty,
+          time: 'Today',
+          isRead: false
+        })),
+        results: subjects.slice(0, 2).map(s => ({
+          id: `result-${s.id}`,
+          title: `${s.name} Performance`,
+          score: `${s.score}/100`,
+          grade: s.grade,
+          subject: s.name,
+          time: '1 day ago',
+          isRead: false
+        })),
+        assignments: assignments.slice(0, 3).map(a => {
+          const submitted = submissions.find(s => s.assignmentId === a.id && s.studentEmail === 'student@test.com');
+          const dueDate = new Date(a.dueDate);
+          const now = new Date();
+          const daysUntil = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24));
+          
+          return {
+            id: a.id,
+            title: a.title,
+            subject: a.subject,
+            dueDate: submitted ? 'Submitted' : daysUntil <= 0 ? 'Overdue' : daysUntil === 1 ? 'Due tomorrow' : `Due in ${daysUntil} days`,
+            status: submitted ? 'submitted' : 'pending',
+            isRead: submitted ? true : false
+          };
+        }),
         labManuals: [
-          { id: '10', title: 'Physics Lab Manual Updated', subject: 'Physics', message: 'New experiments added for Semester 6', time: '1 day ago', isRead: false },
-          { id: '11', title: 'Chemistry Lab Safety Guidelines', subject: 'Chemistry', message: 'Updated safety protocols available', time: '3 days ago', isRead: true }
+          { id: '10', title: 'Physics Lab Manual Updated', subject: 'Physics', message: 'New experiments added', time: '1 day ago', isRead: false },
+          { id: '11', title: 'Chemistry Lab Safety Guidelines', subject: 'Chemistry', message: 'Updated safety protocols', time: '3 days ago', isRead: true }
         ]
       });
     };
 
     updateNotifications();
-    // Update every minute
     const interval = setInterval(updateNotifications, 60000);
 
     return () => clearInterval(interval);
-  }, [timetable]); // Re-run when timetable changes
+  }, [timetable]);
 
   const systemAlerts = [
     { id: 's1', title: 'Hall Ticket Released', message: 'Download your hall ticket for Mid-Semester exams', type: 'info', date: '2 days ago', isRead: false },
@@ -131,171 +150,233 @@ const Notifications = ({ user }) => {
         </Col>
       </Row>
 
-      {/* Up Next Classes and System Alerts Side by Side */}
-      <Row className="mb-4">
-        <Col md={6}>
-          <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
-            <Card.Body className="p-4">
-              <h5 className="mb-4 text-primary d-flex align-items-center">
-                <ClockIcon size={20} className="me-2" />
-                Up Next Classes
-              </h5>
-              {notifications.upNext.length > 0 ? (
-                notifications.upNext.map(item => (
-                  <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
-                    <div className="d-flex justify-content-between align-items-start">
-                      <div>
+      {user.role === 'admin' ? (
+        // Admin View - Only System Alerts and Class Reminders
+        <>
+          <Row className="mb-4">
+            <Col>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <CalendarIcon size={20} className="me-2" />
+                    System Alerts
+                  </h5>
+                  {systemAlerts.map(item => (
+                    <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                      <div className="d-flex justify-content-between align-items-start mb-2">
                         <strong className="text-primary">{item.title}</strong>
-                        <div className="text-muted small mt-1">{item.location} • {item.faculty}</div>
+                        <div>
+                          <Badge bg={item.type === 'warning' ? 'warning' : 'info'} className="text-dark">
+                            {item.type === 'warning' ? 'Urgent' : 'Info'}
+                          </Badge>
+                          {!item.isRead && <Badge bg="primary" className="ms-2">New</Badge>}
+                        </div>
                       </div>
-                      <Badge bg="danger">{item.time}</Badge>
+                      <p className="mb-1 small">{item.message}</p>
+                      <small className="text-muted">{item.date}</small>
                     </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-muted text-center p-3">
-                  No upcoming classes in the next 3 hours
-                </div>
-              )}
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={6}>
-          <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
-            <Card.Body className="p-4">
-              <h5 className="mb-4 text-primary d-flex align-items-center">
-                <CalendarIcon size={20} className="me-2" />
-                System Alerts
-              </h5>
-              {systemAlerts.map(item => (
-                <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
-                  <div className="d-flex justify-content-between align-items-start mb-2">
-                    <strong className="text-primary">{item.title}</strong>
-                    <div>
-                      <Badge bg={item.type === 'warning' ? 'warning' : 'info'} className="text-dark">
-                        {item.type === 'warning' ? 'Urgent' : 'Info'}
-                      </Badge>
-                      {!item.isRead && <Badge bg="primary" className="ms-2">New</Badge>}
-                    </div>
-                  </div>
-                  <p className="mb-1 small">{item.message}</p>
-                  <small className="text-muted">{item.date}</small>
-                </div>
-              ))}
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+                  ))}
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
 
-      {/* Class Reminders by Faculty */}
-      <Row className="mb-4">
-        <Col>
-          <Card className="shadow-lg border-0" style={{borderRadius: '20px'}}>
-            <Card.Body className="p-4">
-              <h5 className="mb-4 text-primary d-flex align-items-center">
-                <CalendarIcon size={20} className="me-2" />
-                Class Reminders
-              </h5>
-              {notifications.reminders.map(item => (
-                <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
-                  <div className="d-flex justify-content-between align-items-start mb-2">
-                    <strong className="text-primary">{item.title}</strong>
-                    {!item.isRead && <Badge bg="primary">New</Badge>}
-                  </div>
-                  <p className="mb-1">{item.message}</p>
-                  <div className="d-flex justify-content-between">
-                    <small className="text-muted">By {item.faculty}</small>
-                    <small className="text-muted">{item.time}</small>
-                  </div>
-                </div>
-              ))}
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+          <Row className="mb-4">
+            <Col>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <CalendarIcon size={20} className="me-2" />
+                    Faculty Announcements
+                  </h5>
+                  {notifications.reminders.map(item => (
+                    <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                      <div className="d-flex justify-content-between align-items-start mb-2">
+                        <strong className="text-primary">{item.title}</strong>
+                        {!item.isRead && <Badge bg="primary">New</Badge>}
+                      </div>
+                      <p className="mb-1">{item.message}</p>
+                      <div className="d-flex justify-content-between">
+                        <small className="text-muted">By {item.faculty}</small>
+                        <small className="text-muted">{item.time}</small>
+                      </div>
+                    </div>
+                  ))}
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
+        </>
+      ) : (
+        // Student/Teacher View - All Sections
+        <>
+          {/* Up Next Classes and System Alerts Side by Side */}
+          <Row className="mb-4">
+            <Col md={6}>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <ClockIcon size={20} className="me-2" />
+                    Up Next Classes
+                  </h5>
+                  {notifications.upNext.length > 0 ? (
+                    notifications.upNext.map(item => (
+                      <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                        <div className="d-flex justify-content-between align-items-start">
+                          <div>
+                            <strong className="text-primary">{item.title}</strong>
+                            <div className="text-muted small mt-1">{item.location} • {item.faculty}</div>
+                          </div>
+                          <Badge bg="danger">{item.time}</Badge>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-muted text-center p-3">
+                      No upcoming classes in the next 3 hours
+                    </div>
+                  )}
+                </Card.Body>
+              </Card>
+            </Col>
+            <Col md={6}>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <CalendarIcon size={20} className="me-2" />
+                    System Alerts
+                  </h5>
+                  {systemAlerts.map(item => (
+                    <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                      <div className="d-flex justify-content-between align-items-start mb-2">
+                        <strong className="text-primary">{item.title}</strong>
+                        <div>
+                          <Badge bg={item.type === 'warning' ? 'warning' : 'info'} className="text-dark">
+                            {item.type === 'warning' ? 'Urgent' : 'Info'}
+                          </Badge>
+                          {!item.isRead && <Badge bg="primary" className="ms-2">New</Badge>}
+                        </div>
+                      </div>
+                      <p className="mb-1 small">{item.message}</p>
+                      <small className="text-muted">{item.date}</small>
+                    </div>
+                  ))}
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
 
-      {/* Published Results */}
-      <Row className="mb-4">
-        <Col>
-          <Card className="shadow-lg border-0" style={{borderRadius: '20px'}}>
-            <Card.Body className="p-4">
-              <h5 className="mb-4 text-primary d-flex align-items-center">
-                <TrophyIcon size={20} className="me-2" />
-                Published Results
-              </h5>
-              {notifications.results.map(item => (
-                <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
-                  <div className="d-flex justify-content-between align-items-start mb-2">
-                    <div>
-                      <strong className="text-primary">{item.title}</strong>
-                      <div className="text-muted small mt-1">{item.subject}</div>
+          {/* Class Reminders by Faculty */}
+          <Row className="mb-4">
+            <Col>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <CalendarIcon size={20} className="me-2" />
+                    Class Reminders
+                  </h5>
+                  {notifications.reminders.map(item => (
+                    <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                      <div className="d-flex justify-content-between align-items-start mb-2">
+                        <strong className="text-primary">{item.title}</strong>
+                        {!item.isRead && <Badge bg="primary">New</Badge>}
+                      </div>
+                      <p className="mb-1">{item.message}</p>
+                      <div className="d-flex justify-content-between">
+                        <small className="text-muted">By {item.faculty}</small>
+                        <small className="text-muted">{item.time}</small>
+                      </div>
                     </div>
-                    <div className="text-end">
-                      <Badge bg="success" className="mb-1">{item.grade}</Badge>
-                      {!item.isRead && <Badge bg="primary" className="ms-2">New</Badge>}
-                      <div className="small text-muted mt-1">{item.score}</div>
-                    </div>
-                  </div>
-                  <small className="text-muted">{item.time}</small>
-                </div>
-              ))}
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+                  ))}
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
 
-      {/* Assignments and Lab Manuals Side by Side */}
-      <Row className="mb-4">
-        <Col md={6}>
-          <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
-            <Card.Body className="p-4">
-              <h5 className="mb-4 text-primary d-flex align-items-center">
-                <FileTextIcon size={20} className="me-2" />
-                Assignments
-              </h5>
-              {notifications.assignments.map(item => (
-                <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
-                  <div className="d-flex justify-content-between align-items-start">
-                    <div>
-                      <strong className="text-primary">{item.title}</strong>
-                      <div className="text-muted small mt-1">{item.subject}</div>
+          {/* Published Results */}
+          <Row className="mb-4">
+            <Col>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <TrophyIcon size={20} className="me-2" />
+                    Published Results
+                  </h5>
+                  {notifications.results.map(item => (
+                    <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                      <div className="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                          <strong className="text-primary">{item.title}</strong>
+                          <div className="text-muted small mt-1">{item.subject}</div>
+                        </div>
+                        <div className="text-end">
+                          <Badge bg="success" className="mb-1">{item.grade}</Badge>
+                          {!item.isRead && <Badge bg="primary" className="ms-2">New</Badge>}
+                          <div className="small text-muted mt-1">{item.score}</div>
+                        </div>
+                      </div>
+                      <small className="text-muted">{item.time}</small>
                     </div>
-                    <div className="text-end">
-                      <Badge bg={item.status === 'pending' ? 'warning' : 'success'}>
-                        {item.status === 'pending' ? item.dueDate : 'Submitted'}
-                      </Badge>
-                      {!item.isRead && <Badge bg="primary" className="ms-2">New</Badge>}
+                  ))}
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
+
+          {/* Assignments and Lab Manuals Side by Side */}
+          <Row className="mb-4">
+            <Col md={6}>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <FileTextIcon size={20} className="me-2" />
+                    Assignments
+                  </h5>
+                  {notifications.assignments.map(item => (
+                    <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                      <div className="d-flex justify-content-between align-items-start">
+                        <div>
+                          <strong className="text-primary">{item.title}</strong>
+                          <div className="text-muted small mt-1">{item.subject}</div>
+                        </div>
+                        <div className="text-end">
+                          <Badge bg={item.status === 'pending' ? 'warning' : 'success'}>
+                            {item.status === 'pending' ? item.dueDate : 'Submitted'}
+                          </Badge>
+                          {!item.isRead && <Badge bg="primary" className="ms-2">New</Badge>}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </Card.Body>
-          </Card>
-        </Col>
-        <Col md={6}>
-          <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
-            <Card.Body className="p-4">
-              <h5 className="mb-4 text-primary d-flex align-items-center">
-                <FileTextIcon size={20} className="me-2" />
-                Lab Manuals
-              </h5>
-              {notifications.labManuals.map(item => (
-                <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
-                  <div className="d-flex justify-content-between align-items-start mb-2">
-                    <strong className="text-primary">{item.title}</strong>
-                    {!item.isRead && <Badge bg="primary">New</Badge>}
-                  </div>
-                  <p className="mb-1 small">{item.message}</p>
-                  <div className="d-flex justify-content-between">
-                    <small className="text-muted">{item.subject}</small>
-                    <small className="text-muted">{item.time}</small>
-                  </div>
-                </div>
-              ))}
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
+                  ))}
+                </Card.Body>
+              </Card>
+            </Col>
+            <Col md={6}>
+              <Card className="shadow-lg border-0" style={{borderRadius: '20px', height: '100%'}}>
+                <Card.Body className="p-4">
+                  <h5 className="mb-4 text-primary d-flex align-items-center">
+                    <FileTextIcon size={20} className="me-2" />
+                    Lab Manuals
+                  </h5>
+                  {notifications.labManuals.map(item => (
+                    <div key={item.id} className={`mb-3 p-3 rounded ${!item.isRead ? 'bg-light' : ''}`}>
+                      <div className="d-flex justify-content-between align-items-start mb-2">
+                        <strong className="text-primary">{item.title}</strong>
+                        {!item.isRead && <Badge bg="primary">New</Badge>}
+                      </div>
+                      <p className="mb-1 small">{item.message}</p>
+                      <div className="d-flex justify-content-between">
+                        <small className="text-muted">{item.subject}</small>
+                        <small className="text-muted">{item.time}</small>
+                      </div>
+                    </div>
+                  ))}
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
+        </>
+      )}
     </Container>
   );
 };

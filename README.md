@@ -1,178 +1,360 @@
-# Smart Classroom Analytics System
+# Smart Classrooms Analytics
 
-A comprehensive MERN stack application for smart classroom management with AI-powered analytics, real-time notifications, and student performance tracking.
+## 🏗️ Feature-Based Modular Architecture with SQLite Database
 
-## Features
+A modern, scalable full-stack web application for smart classroom management with attendance tracking, timetable management, resource sharing, analytics, and AI-powered assistance. **Now with complete SQLite database integration for persistent data storage.**
 
-### Core Features
-- **Student & Faculty Management**: Role-based access control
-- **Class Scheduling**: Section-wise class management with location tracking
-- **Subject Management**: Syllabus tracking, faculty assignment, reference materials
-- **Assignment System**: Submission tracking with deadline warnings
-- **Real-time Notifications**: Class reminders, assignment alerts, performance updates
-- **AI-Powered Analytics**: Performance prediction and improvement suggestions
+## ✅ **Latest Updates (v2.0)**
+- **Complete SQLite Database Integration** - All data now persists across server restarts
+- **Enhanced AI Assistant (AURIX)** - Comprehensive academic knowledge base
+- **Email Notification System** - Welcome emails and credential delivery
+- **Profile Picture Support** - Database-stored user avatars
+- **Production-Ready** - Fully functional with persistent storage
 
-### Advanced Features
-- **Attendance Tracking**: Automated scoring based on attendance
-- **Performance Analytics**: Subject-wise progress tracking
-- **AI Scoring System**: Intelligent internal marks allocation
-- **Question Banks**: Subject-wise question repositories
-- **Reference Materials**: Digital library for each subject
-- **Topic Tracking**: Previous and upcoming class topics
+## 🗄️ **Database Status**
+- **Type**: SQLite (No server setup required)
+- **Location**: `backend/instance/smart_classrooms.db`
+- **Tables**: 9 tables with full CRUD operations
+- **Sample Data**: Admin, Teacher, and Student accounts included
+- **Monitoring**: Real-time database monitoring scripts available
 
-## Tech Stack
+## 📁 Project Structure
 
-- **Frontend**: React.js, Bootstrap, Chart.js
-- **Backend**: Node.js, Express.js
-- **Database**: MongoDB
-- **AI/ML**: TensorFlow.js, Custom algorithms
-- **Real-time**: Socket.io
-- **Notifications**: NodeMailer, Email alerts
-
-## Installation
-
-### Prerequisites
-- Node.js (v14+)
-- MongoDB
-- Git
-
-### Backend Setup
-```bash
-# Install dependencies
-npm install
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your configurations
-
-# Start MongoDB service
-# Windows: net start MongoDB
-# Linux/Mac: sudo systemctl start mongod
-
-# Run backend
-npm run dev
+```
+smart_classrooms_Analytics/
+│
+├── backend/                          # Backend API (Flask)
+│   ├── core/
+│   │   └── database.py              # Centralized database
+│   │
+│   ├── features/                     # Self-contained feature modules
+│   │   ├── attendance/              # Attendance management
+│   │   ├── timetable/               # Timetable management
+│   │   ├── resources/               # Resource management
+│   │   └── analytics/               # Analytics & predictions
+│   │
+│   ├── config/
+│   │   └── config.py                # Configuration
+│   │
+│   ├── app.py                        # Main entry point
+│   └── requirements.txt              # Python dependencies
+│
+├── client/                           # Frontend (React)
+│   ├── src/
+│   │   ├── components/              # Reusable components
+│   │   ├── pages/                   # Page components
+│   │   ├── App.js                   # Main app
+│   │   └── styles.css               # Global styles
+│   │
+│   └── package.json                 # Node dependencies
+│
+├── docs/                             # Documentation
+│   ├── FEATURE_ARCHITECTURE.md      # Architecture guide
+│   ├── FEATURE_QUICK_START.md       # Quick reference
+│   ├── PROJECT_STRUCTURE.md         # Complete structure
+│   ├── PROJECT_DOCUMENTATION.md     # Full documentation
+│   └── UI_PRESENTATION_GUIDE.md     # UI/UX guide
+│
+├── start-restructured.bat            # Startup script (Windows)
+├── app.py                            # Backward compatibility
+└── README.md                         # This file
 ```
 
-### Frontend Setup
+## 🚀 Quick Start
+
+### Prerequisites
+- Python 3.8+
+- Node.js 14+
+- npm or yarn
+- **No database server required** (SQLite included)
+
+### Installation
+
+1. **Clone the repository**
+```bash
+git clone https://github.com/viswas369/Smart-Classrooms-and-Student-analytics.git
+cd smart_classrooms_Analytics
+```
+
+2. **Install backend dependencies**
+```bash
+cd backend
+pip install -r requirements.txt
+```
+
+3. **Initialize SQLite database**
+```bash
+cd backend
+python init_sqlite.py
+```
+
+4. **Install frontend dependencies**
 ```bash
 cd client
 npm install
+```
+
+### Running the Application
+
+**Option 1: Use startup script (Windows)**
+```bash
+start-restructured.bat
+```
+
+**Option 2: Manual start**
+
+Terminal 1 - Backend:
+```bash
+cd backend
+python app.py
+```
+
+Terminal 2 - Frontend:
+```bash
+cd client
 npm start
 ```
 
-## Project Structure
-```
-smart_classrooms_Analytics/
-├── server.js              # Main server file
-├── package.json           # Backend dependencies
-├── .env                   # Environment variables
-├── models/                # Database models
-│   ├── User.js
-│   ├── Class.js
-│   ├── Subject.js
-│   ├── Assignment.js
-│   ├── Performance.js
-│   └── Notification.js
-├── routes/                # API routes
-│   ├── auth.js
-│   ├── analytics.js
-│   └── notifications.js
-└── client/                # React frontend
-    ├── package.json
-    ├── src/
-    │   ├── App.js
-    │   ├── pages/
-    │   └── components/
-    └── public/
+### Access the Application
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:5000
+- **Health Check**: http://localhost:5000/health
+- **AI Chat**: http://localhost:5000/api/ai/health
+
+### 🔑 **Default Login Credentials**
+- **Admin**: admin@smartclassroom.com / admin123
+- **Teacher**: teacher@smartclassroom.com / teacher123
+- **Student**: student@smartclassroom.com / student123
+
+### 📈 **Monitor Database**
+```bash
+cd backend
+python monitor_db.py  # Check current data
+python watch_db.py    # Live monitoring
 ```
 
-## API Endpoints
+## 🎯 Features
 
-### Authentication
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User login
+### For Students
+- 📊 **Dashboard** - Academic overview, attendance graph, syllabus progress
+- 📅 **Timetable** - View class schedule with teacher details
+- 📚 **Resources** - Access subject-specific study materials
+- 📈 **Analytics** - Track attendance and performance
+- 🔔 **Notifications** - Real-time class reminders
+- 🤖 **AI Assistant (AURIX)** - Academic help, study tips, assignment guidance
+- 🖼️ **Profile Pictures** - Upload and manage profile photos
+
+### For Teachers/Faculty
+- 📤 **Upload Timetable** - Upload division-specific timetables
+- 📁 **Manage Resources** - Share study materials via Google Drive
+- 👥 **Student Management** - View student analytics
+- 📊 **Reports** - Generate performance reports
+- 📝 **Assignment System** - Create and grade assignments
+- 📧 **Email Integration** - Automated credential delivery
+
+### For Admins
+- 👤 **User Management** - Manage students and faculty with email notifications
+- 📊 **System Analytics** - Overall system statistics
+- ⚙️ **Configuration** - System settings
+- 📈 **Database Monitoring** - Real-time data insights
+- 🤖 **AI Dashboard** - AI-powered admin insights
+
+## 🏗️ Architecture
+
+### Feature-Based Modular Design
+Each feature is self-contained with:
+- **Routes** - HTTP endpoints
+- **Service** - Business logic
+- **All code in one place**
+
+Example:
+```python
+# backend/features/attendance/__init__.py
+# Contains: Blueprint + Service + Routes
+```
+
+### Benefits
+✅ Easy to find code  
+✅ Easy to add features  
+✅ Easy to test  
+✅ Easy to maintain  
+✅ Scalable  
+
+## 📡 API Endpoints
+
+### Admin & User Management
+- `GET /api/admin/users` - Get all users
+- `POST /api/admin/users` - Create new user
+- `PUT /api/admin/users/<id>` - Update user (including profile pictures)
+- `DELETE /api/admin/users/<id>` - Delete user
+- `POST /api/admin/faculty/register` - Register faculty with email
+
+### Attendance
+- `POST /api/attendance` - Record attendance
+- `GET /api/attendance/<student_id>` - Get student attendance
+- `GET /api/attendance/<student_id>/rate` - Get attendance rate
+
+### Resources
+- `GET /api/resources` - Get all resources
+- `GET /api/resources/<subject>` - Get resource by subject
+- `POST /api/resources/upload` - Upload resource
+- `DELETE /api/resources/<subject>` - Delete resource
+
+### Assignments
+- `GET /api/assignments` - Get assignments
+- `POST /api/assignments` - Create assignment
+- `POST /api/assignments/<id>/submit` - Submit assignment
+- `PUT /api/assignments/<id>/grade` - Grade assignment
+
+### AI Assistant (AURIX)
+- `POST /api/ai/chat` - Enhanced AI chatbot
+- `POST /api/ai/student-analysis` - Student performance analysis
+- `POST /api/ai/class-insights` - Teacher class insights
+- `GET /api/ai/admin-dashboard` - AI admin dashboard
+- `POST /api/ai/smart-resources` - Resource recommendations
+- `POST /api/ai/study-suggestions` - Study suggestions
+- `POST /api/ai/assignment-help` - Assignment assistance
+- `GET /api/ai/health` - AI service health check
+
+### Timetable
+- `GET /api/timetable/<division>` - Get timetable
+- `POST /api/timetable/upload-image` - Upload timetable image
+- `GET /api/timetable/image/<division>` - Get timetable image
+- `GET /api/timetable/divisions` - Get all divisions
 
 ### Analytics
-- `GET /api/analytics/performance/:studentId` - Get student performance
-- `GET /api/analytics/subject/:subjectId` - Subject analytics
-- `POST /api/analytics/update-scores` - Update AI scores
+- `GET /api/analytics` - Get overall analytics
+- `GET /api/analytics/predict-performance` - Predict performance
+- `GET /api/analytics/student/<student_id>` - Get student analytics
 
-### Notifications
-- `GET /api/notifications/:userId` - Get user notifications
-- `POST /api/notifications` - Create notification
-- `POST /api/notifications/check-deadlines` - Check assignment deadlines
+## 🛠️ Technology Stack
 
-## Key Features Implementation
+### Backend
+- **Flask** - Python web framework
+- **SQLAlchemy** - Database ORM
+- **SQLite** - Embedded database (no server required)
+- **Flask-CORS** - Cross-origin resource sharing
+- **Python 3.8+** - Programming language
+- **Email Service** - SMTP integration for notifications
 
-### 1. AI-Powered Scoring
-- Attendance-based scoring (40%)
-- Assignment performance (40%)
-- Class participation (20%)
-- Predictive analytics for grade forecasting
+### Frontend
+- **React 18** - UI library
+- **React Bootstrap** - UI components
+- **React Router** - Client-side routing
+- **Axios** - HTTP client for API calls
+- **CSS3** - Styling
 
-### 2. Smart Notifications
-- Class reminders (15 minutes before)
-- Assignment deadline warnings
-- Performance alerts
-- Real-time updates via Socket.io
+### AI & Intelligence
+- **AURIX AI Assistant** - Comprehensive academic knowledge base
+- **Fallback AI Service** - Works without external APIs
+- **Multi-subject Support** - Math, Science, Programming, and more
 
-### 3. Analytics Dashboard
-- Performance trends
-- Subject-wise analytics
-- Attendance patterns
-- AI-generated insights
+### Database
+- **SQLite Database** - `backend/instance/smart_classrooms.db`
+- **9 Tables** - Users, Attendance, Resources, Assignments, etc.
+- **Full CRUD Operations** - Create, Read, Update, Delete
+- **Persistent Storage** - Data survives server restarts
 
-### 4. Class Management
-- Section-wise organization
-- Faculty assignment
-- Location tracking
-- Topic progression
+### Architecture
+- **Feature-Based Modular** - Self-contained features
+- **RESTful API** - Standard HTTP methods
+- **Database Integration** - Persistent data storage
 
-## Usage
+## 📚 Documentation
 
-1. **Login**: Students/Faculty login with credentials
-2. **Dashboard**: View analytics, upcoming classes, pending assignments
-3. **Classes**: Check schedule, attendance, topics
-4. **Assignments**: Submit work, track deadlines
-5. **Performance**: View AI-generated scores and suggestions
-6. **Notifications**: Real-time alerts and reminders
+- **FEATURE_ARCHITECTURE.md** - Complete architecture explanation
+- **FEATURE_QUICK_START.md** - Quick reference guide
+- **PROJECT_STRUCTURE.md** - Detailed structure breakdown
+- **PROJECT_DOCUMENTATION.md** - Full project documentation
+- **UI_PRESENTATION_GUIDE.md** - UI/UX implementation guide
 
-## AI Features
+## 🔧 Development
 
-- **Performance Prediction**: Based on attendance and assignment patterns
-- **Weakness Identification**: Subject-wise improvement areas
-- **Personalized Suggestions**: AI-generated study recommendations
-- **Automated Scoring**: Internal marks calculation
-- **Trend Analysis**: Performance trajectory prediction
+### Adding a New Feature
 
-## Deployment
-
-### Development
+1. Create feature folder:
 ```bash
-# Backend
-npm run dev
-
-# Frontend
-cd client && npm start
+mkdir backend/features/new_feature
 ```
 
-### Production
-```bash
-# Build frontend
-cd client && npm run build
+2. Create `__init__.py`:
+```python
+from flask import Blueprint
+from backend.core.database import db
 
-# Start production server
-npm start
+new_feature_bp = Blueprint('new_feature', __name__, url_prefix='/api/new-feature')
+
+class NewFeatureService:
+    @staticmethod
+    def do_something():
+        return db.get_all('something')
+
+@new_feature_bp.route('', methods=['GET'])
+def get_something():
+    data = NewFeatureService.do_something()
+    return {'success': True, 'data': data}
 ```
 
-## Contributing
+3. Register in `backend/app.py`:
+```python
+from backend.features.new_feature import new_feature_bp
+app.register_blueprint(new_feature_bp)
+```
+
+Done! ✅
+
+## 🧪 Testing
+
+```bash
+# Backend tests
+cd backend
+python -m pytest
+
+# Frontend tests
+cd client
+npm test
+```
+
+## 📦 Deployment
+
+### Backend
+```bash
+cd backend
+gunicorn app:app
+```
+
+### Frontend
+```bash
+cd client
+npm run build
+```
+
+## 🤝 Contributing
 
 1. Fork the repository
-2. Create feature branch
-3. Commit changes
-4. Push to branch
-5. Create Pull Request
+2. Create feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit changes (`git commit -m 'Add AmazingFeature'`)
+4. Push to branch (`git push origin feature/AmazingFeature`)
+5. Open Pull Request
 
-## License
+## 📄 License
 
 This project is licensed under the MIT License.
+
+## 👥 Authors
+
+- **Your Name** - Initial work
+
+## 🙏 Acknowledgments
+
+- React Bootstrap for UI components
+- Flask for backend framework
+- All contributors and testers
+
+## 📞 Support
+
+For support, email your-email@example.com or open an issue.
+
+---
+
+**Built with ❤️ using Feature-Based Modular Architecture**

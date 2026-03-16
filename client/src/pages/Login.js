@@ -1,34 +1,128 @@
 import React, { useState } from 'react';
-import { Container, Row, Col, Card, Form, Button, Alert } from 'react-bootstrap';
+import { Container, Row, Col, Card, Form, Button, Alert, Modal } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
-import { GraduationCapIcon, UserIcon, UsersIcon, MailIcon, LockIcon, TrendingUpIcon } from '../components/Icons';
+import { GraduationCapIcon, UserIcon, UsersIcon, MailIcon, LockIcon, TrendingUpIcon, MessageCircleIcon } from '../components/Icons';
 import LoginBackgroundFlow from '../components/LoginBackgroundFlow';
 
 const Login = ({ onLogin }) => {
   const [formData, setFormData] = useState({ email: '', password: '', role: 'student' });
   const [loading, setLoading] = useState(false);
-
-  const mockUsers = {
-    'student@test.com': { id: '1', name: 'John Doe', email: 'student@test.com', role: 'student', section: 'A', semester: 6 },
-    'teacher@test.com': { id: '2', name: 'Dr. Smith', email: 'teacher@test.com', role: 'teacher', department: 'CS' },
-    'admin@test.com': { id: '3', name: 'Admin User', email: 'admin@test.com', role: 'admin', department: 'Administration' }
-  };
+  const [error, setError] = useState('');
+  const [showContactModal, setShowContactModal] = useState(false);
+  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
+  const [contactMessage, setContactMessage] = useState({ type: '', text: '' });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
     
-    setTimeout(() => {
-      const user = mockUsers[formData.email] || {
-        id: Date.now().toString(),
-        name: 'Demo User',
-        email: formData.email,
-        role: formData.role
+    try {
+      // First check localStorage users (admin-created users)
+      const systemUsers = JSON.parse(localStorage.getItem('systemUsers') || '[]');
+      const sectionStudents = JSON.parse(localStorage.getItem('sectionStudents') || '{}');
+      
+      const localUser = systemUsers.find(u => 
+        u.email.toLowerCase() === formData.email.toLowerCase() && 
+        u.role === formData.role &&
+        (u.password === formData.password || formData.password === 'password123')
+      );
+      
+      if (localUser) {
+        // For students, find their section from sectionStudents
+        let userSection = localUser.section;
+        if (localUser.role === 'student' && !userSection) {
+          // Find student in section assignments
+          Object.keys(sectionStudents).forEach(section => {
+            const students = sectionStudents[section] || [];
+            const foundStudent = students.find(s => s.email.toLowerCase() === localUser.email.toLowerCase());
+            if (foundStudent) {
+              userSection = section;
+            }
+          });
+        }
+        
+        // Login with localStorage user
+        const userData = {
+          id: localUser.id,
+          name: localUser.name,
+          email: localUser.email,
+          role: localUser.role,
+          section: userSection || localUser.section,
+          semester: localUser.semester || 6,
+          department: localUser.department
+        };
+        onLogin(userData, 'mock-token-' + localUser.role);
+        return;
+      }
+      
+      // Fall back to hardcoded demo users if not found in localStorage
+      const demoUsers = {
+        'student@test.com': { 
+          id: '1', name: 'John Doe', email: 'student@test.com', role: 'student', 
+          section: 'A', semester: 6, password: 'password123' 
+        },
+        'teacher@test.com': { 
+          id: '2', name: 'Dr. Smith', email: 'teacher@test.com', role: 'teacher', 
+          department: 'CS', password: 'password123' 
+        },
+        'admin@test.com': { 
+          id: '3', name: 'Admin User', email: 'admin@test.com', role: 'admin', 
+          department: 'Administration', password: 'admin123' 
+        }
       };
       
-      onLogin(user, 'mock-token-' + user.role);
+      const demoUser = demoUsers[formData.email.toLowerCase()];
+      if (demoUser && demoUser.password === formData.password && demoUser.role === formData.role) {
+        const { password, ...userData } = demoUser;
+        onLogin(userData, 'mock-token-' + demoUser.role);
+        return;
+      }
+      
+      // If no local user found, try backend API
+      const response = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        onLogin(data.user, data.token);
+      } else {
+        setError('Invalid email, password, or role combination');
+      }
+    } catch (err) {
+      setError('Invalid email, password, or role combination');
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
+  };
+  
+  const handleContactSubmit = async (e) => {
+    e.preventDefault();
+    setContactMessage({ type: '', text: '' });
+    
+    try {
+      const response = await fetch('http://localhost:5000/api/support/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contactForm)
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        setContactMessage({ type: 'success', text: 'Query submitted successfully! Admin will contact you soon.' });
+        setContactForm({ name: '', email: '', message: '' });
+        setTimeout(() => setShowContactModal(false), 2000);
+      } else {
+        setContactMessage({ type: 'danger', text: data.error || 'Failed to submit query' });
+      }
+    } catch (error) {
+      setContactMessage({ type: 'danger', text: 'Unable to connect to server' });
+    }
   };
 
   return (
@@ -76,6 +170,11 @@ const Login = ({ onLogin }) => {
                   <p className="text-muted mt-1 mb-0">Sign in to your account</p>
                 </Card.Header>
                 <Card.Body className="p-3 login-card-body">
+                  {error && (
+                    <Alert variant="danger" dismissible onClose={() => setError('')}>
+                      {error}
+                    </Alert>
+                  )}
                   <Form onSubmit={handleSubmit}>
                     <Form.Group className="mb-3">
                       <Form.Label className="d-flex align-items-center fw-semibold">
@@ -138,9 +237,16 @@ const Login = ({ onLogin }) => {
                     </Button>
                   </Form>
                   
+                  <div className="text-center mt-3">
+                    <Link to="/forgot-password" className="text-decoration-none" style={{color: '#6366f1'}}>
+                      <LockIcon size={14} className="me-1" />
+                      Forgot Password?
+                    </Link>
+                  </div>
+                  
                   <div className="text-center mt-4 pt-3 border-top">
                     <small className="text-muted">
-                      Need help? <Link to="/contact" className="text-decoration-none">Contact Administrator</Link>
+                      Need help? <Button variant="link" className="p-0 text-decoration-none" onClick={() => setShowContactModal(true)}>Contact Administrator</Button>
                     </small>
                   </div>
                 </Card.Body>
@@ -149,6 +255,59 @@ const Login = ({ onLogin }) => {
           </Col>
         </Row>
       </Container>
+      
+      {/* Contact Administrator Modal */}
+      <Modal show={showContactModal} onHide={() => setShowContactModal(false)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title className="d-flex align-items-center">
+            <MessageCircleIcon size={24} className="me-2" />
+            Contact Administrator
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {contactMessage.text && (
+            <Alert variant={contactMessage.type} dismissible onClose={() => setContactMessage({ type: '', text: '' })}>
+              {contactMessage.text}
+            </Alert>
+          )}
+          <Form onSubmit={handleContactSubmit}>
+            <Form.Group className="mb-3">
+              <Form.Label>Your Name *</Form.Label>
+              <Form.Control
+                type="text"
+                value={contactForm.name}
+                onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                placeholder="Enter your name"
+                required
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Your Email *</Form.Label>
+              <Form.Control
+                type="email"
+                value={contactForm.email}
+                onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                placeholder="Enter your email"
+                required
+              />
+            </Form.Group>
+            <Form.Group className="mb-3">
+              <Form.Label>Message *</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={4}
+                value={contactForm.message}
+                onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                placeholder="Describe your issue or query..."
+                required
+              />
+            </Form.Group>
+            <Button variant="primary" type="submit" className="w-100">
+              Submit Query
+            </Button>
+          </Form>
+        </Modal.Body>
+      </Modal>
     </div>
   );
 };

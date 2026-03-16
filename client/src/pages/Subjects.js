@@ -1,56 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Badge, ProgressBar } from 'react-bootstrap';
+import StudentDataService from '../services/StudentDataService';
 
 const Subjects = ({ user }) => {
   const [subjects, setSubjects] = useState([]);
 
   useEffect(() => {
-    setSubjects([
-      { 
-        name: 'Mathematics', 
-        code: 'MATH101', 
-        faculty: 'Dr. Smith', 
-        credits: 4,
-        attendance: 78,
-        grade: 'B+',
-        syllabus: 60,
-        totalClasses: 45,
-        attendedClasses: 35
-      },
-      { 
-        name: 'Physics', 
-        code: 'PHY101', 
-        faculty: 'Prof. Johnson', 
-        credits: 3,
-        attendance: 92,
-        grade: 'A',
-        syllabus: 80,
-        totalClasses: 40,
-        attendedClasses: 37
-      },
-      { 
-        name: 'Chemistry', 
-        code: 'CHEM101', 
-        faculty: 'Dr. Brown', 
-        credits: 3,
-        attendance: 88,
-        grade: 'B',
-        syllabus: 40,
-        totalClasses: 42,
-        attendedClasses: 37
-      },
-      { 
-        name: 'Computer Science', 
-        code: 'CS101', 
-        faculty: 'Prof. Davis', 
-        credits: 4,
-        attendance: 95,
-        grade: 'A+',
-        syllabus: 100,
-        totalClasses: 38,
-        attendedClasses: 36
-      }
-    ]);
+    setSubjects(StudentDataService.getSubjects());
   }, []);
 
   const getAttendanceBadge = (attendance) => {

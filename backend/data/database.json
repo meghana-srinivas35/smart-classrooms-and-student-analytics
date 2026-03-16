@@ -1,0 +1,57 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "name": "John Doe",
+      "email": "student@test.com",
+      "password": "password123",
+      "role": "student",
+      "section": "A",
+      "semester": 6,
+      "enrollmentNumber": "CS2021001",
+      "status": "active"
+    },
+    {
+      "id": "2",
+      "name": "Dr. Smith",
+      "email": "teacher@test.com",
+      "password": "password123",
+      "role": "teacher",
+      "department": "Computer Science",
+      "employeeId": "FAC001",
+      "status": "active"
+    },
+    {
+      "id": "3",
+      "name": "Admin User",
+      "email": "admin@test.com",
+      "password": "admin123",
+      "role": "admin",
+      "department": "Administration",
+      "status": "active"
+    }
+  ],
+  "attendance": [],
+  "performance": [],
+  "students": [
+    "STU001",
+    "STU002",
+    "STU003",
+    "STU004",
+    "STU005"
+  ],
+  "subjects": [
+    "Mathematics",
+    "Physics",
+    "Chemistry",
+    "Computer Science",
+    "English"
+  ],
+  "timetables": {
+    "Division A": []
+  },
+  "timetable_images": {},
+  "resources": [],
+  "results": [],
+  "support_queries": []
+}
