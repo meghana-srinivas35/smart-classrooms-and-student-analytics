@@ -335,15 +335,11 @@ npm run build
 2. Create feature branch (`git checkout -b feature/AmazingFeature`)
 3. Commit changes (`git commit -m 'Add AmazingFeature'`)
 4. Push to branch (`git push origin feature/AmazingFeature`)
-5. Open Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License.
+5. Open Pull Request.
 
 ## 👥 Authors
 
-- **Your Name** - Initial work
+- **Your Name** - VENKATA SAI VISWAS PATNALA
 
 ## 🙏 Acknowledgments
 
@@ -353,7 +349,7 @@ This project is licensed under the MIT License.
 
 ## 📞 Support
 
-For support, email your-email@example.com or open an issue.
+For support, email your- VISHWASPATNALA@GMAIL.COM or open an issue.
 
 ---
 
