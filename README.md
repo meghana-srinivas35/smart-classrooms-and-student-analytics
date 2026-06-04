@@ -339,7 +339,7 @@ npm run build
 
 ## 👥 Authors
 
-- **Your Name** - VENKATA SAI VISWAS PATNALA
+- **Your Name** - KORLAPATI MEGHANA
 
 ## 🙏 Acknowledgments
 
@@ -349,7 +349,7 @@ npm run build
 
 ## 📞 Support
 
-For support, email your- VISHWASPATNALA@GMAIL.COM or open an issue.
+For support, email your- meghanasrinivas35@gmail.com or open an issue.
 
 ---
 
